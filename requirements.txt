@@ -1,0 +1,8 @@
+pandas
+numpy
+numba
+metatrader5
+scikit-learn
+ta
+joblib
+python-dotenv
