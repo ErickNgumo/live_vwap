@@ -80,19 +80,27 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
 
 # ===================== INFERENCE =====================
 
+# ... (Keep your R2 and Feature computation functions as they are) ...
+
 def get_live_regime(data_df: pd.DataFrame) -> int:
-    if len(data_df) < 52:
-        return 0
-
-    df_feat = compute_features(data_df)
-    latest = df_feat[FEATURES].iloc[-1]
-
-    if latest.isnull().any():
-        logging.warning("NaN in regime features — defaulting to RANGE")
+    if len(data_df) < 60: # Increased slightly to ensure rolling windows are full
         return 0
 
     try:
+        df_feat = compute_features(data_df)
+        if df_feat.empty:
+            return 0
+            
+        # Select the latest row and convert to float32 list
+        latest = df_feat[FEATURES].iloc[-1].astype(np.float32)
+
+        if latest.isnull().any():
+            logging.warning("NaN in regime features — defaulting to 0")
+            return 0
+
+        # Send to server
         return get_regime_from_server(latest.values.tolist())
+        
     except Exception as e:
         logging.error(f"Regime inference failed: {e}")
         return 0

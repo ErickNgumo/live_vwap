@@ -1,35 +1,26 @@
 import zmq
-import lzma
 import joblib
-import io
 import logging
 import numpy as np
 
-MODEL_PATH = r"C:\Users\Ngumo\Regime_detection\random_forest_max_compressed.xz"
-SCALER_PATH = r"C:\Users\Ngumo\Regime_detection\models\scaler.pkl"
-
-FEATURES = ['rsi', 'ma_slope', 'adx', 'bb_width', 'r2', 'vwap_grad', 'range_ratio']
-
-PREDICTION_MAP = {
-    1: 1,
-    -1: 2,
-    0: 0
-}
+# Path to your NEW pruned model (the .joblib file)
+MODEL_PATH = 'pruned_regime_rf.joblib'
+# Keep the scaler if you want to keep the feature distribution consistent
+SCALER_PATH = 'scaler.pkl'
 
 logging.basicConfig(level=logging.INFO)
 
 # ------------------ LOAD ONCE ------------------
 
-def load_lzma_model(path):
-    logging.info("🔁 Loading regime model (ONCE)")
-    with lzma.open(path, "rb") as f:
-        model = joblib.load(io.BytesIO(f.read()))
-    return model
+def load_optimized_model(path):
+    logging.info(f"🔁 Loading optimized regime model: {path}")
+    # Direct loading is much faster and RAM-efficient now
+    return joblib.load(path)
 
-rf_model = load_lzma_model(MODEL_PATH)
+rf_model = load_optimized_model(MODEL_PATH)
 scaler = joblib.load(SCALER_PATH)
 
-logging.info("✅ Regime model loaded and resident in memory")
+logging.info("✅ Clean, Pruned Model is now resident in memory")
 
 # ------------------ ZMQ SERVER ------------------
 
@@ -43,13 +34,17 @@ while True:
     try:
         data = socket.recv_pyobj()
 
-        X = np.array(data, dtype=np.float64).reshape(1, -1)
+        # Convert to numpy array
+        X = np.array(data, dtype=np.float32).reshape(1, -1)
+        
+        # Scaling (Only if you used scaling for the RF during training)
         X_scaled = scaler.transform(X)
 
+        # Prediction
         pred_raw = rf_model.predict(X_scaled)[0]
-        regime = PREDICTION_MAP.get(pred_raw, 0)
-
-        socket.send_pyobj(regime)
+        
+        # Mapping remains the same
+        socket.send_pyobj(int(pred_raw))
 
     except Exception as e:
         logging.error(f"❌ Regime server error: {e}")

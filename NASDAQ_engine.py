@@ -326,8 +326,8 @@ def process_latest_bar():
                 # TP: VWAP + (Target * Sigma)
                 tp_price = latest['VWAP'] + (PARAMS['tp_target'] * latest['sigma'])
 
-        # Trend Down (Regime 2) -> Pullback Short
-        elif regime == 2:
+        # Trend Down (Regime -1) -> Pullback Short
+        elif regime == -1:
             if -PARAMS['entry_threshold'] <= current_dist <= 0:
                 signal = -1
                 # Script 1 Logic for Short:
@@ -338,6 +338,8 @@ def process_latest_bar():
 
         # --- EXECUTE TRADE ---
         if signal != 0:
+            signal = -signal #inverted the signal if buy we now sell, if sell we now buy
+            sl_price, tp_price = tp_price, sl_price
             lot_size = calculate_lot_size(latest['close'], sl_price, RISK_PER_TRADE)
             
             if lot_size > 0:
