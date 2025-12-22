@@ -6,6 +6,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 import os
 from dotenv import load_dotenv
+from math import floor
 
 # --- LOCAL MODULES ---
 # Ensure these files are in the same directory
@@ -148,26 +149,29 @@ def calculate_lot_size(entry_price, sl_price, risk_pct):
     symbol_info = mt5.symbol_info(SYMBOL)
     if not symbol_info:
         return 0.0
-        
-    contract_size = symbol_info.trade_contract_size
-    tick_value = symbol_info.trade_tick_value # e.g., 1.0 for standard lots
+    #fetch tick size and value
+    tick_size  = symbol_info.trade_tick_size
+    tick_value = symbol_info.trade_tick_value_loss
     
     dist_price = abs(entry_price - sl_price)
     
     if dist_price == 0:
         return 0.0
-
-    # Forex Lot Formula: Risk / (Dist * Contract_Size)
-    # Adjust based on how your broker defines tick_value/profit calc mode
-    # Standard approximation:
-    lot_raw = risk_amount / (dist_price * contract_size)
+    if tick_size <= 0 or tick_value <= 0:
+        return 0.0
+    #Calculate the number of ticks in the stop distance
+    ticks = dist_price / tick_size
+    #Calculate the loss in a standard lot
+    loss_per_lot = ticks * tick_value
+    #size the lot to lose the risk amount
+    lot_size = risk_amount / loss_per_lot    
     
     # Round to allowed step
     step = symbol_info.volume_step
     min_lot = symbol_info.volume_min
     max_lot = symbol_info.volume_max
     
-    lots = round(lot_raw / step) * step
+    lots = floor(lot_size / step) * step
     return max(min_lot, min(lots, max_lot))
 
 def close_position(ticket, comment="Exit Signal"):
