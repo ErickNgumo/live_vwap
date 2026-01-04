@@ -83,7 +83,7 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
 # ... (Keep your R2 and Feature computation functions as they are) ...
 
 def get_live_regime(data_df: pd.DataFrame) -> int:
-    if len(data_df) < 60: # Increased slightly to ensure rolling windows are full
+    if len(data_df) < 52: # Increased slightly to ensure rolling windows are full
         return 0
 
     try:

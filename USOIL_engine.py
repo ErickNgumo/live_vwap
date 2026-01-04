@@ -43,7 +43,7 @@ TIMEFRAME_MINUTES = 15 # Used for sleep timer
 PARAMS = {
     'entry_threshold': 1.25, # Sigma distance for entry
     'tp_target': 1.75,       # Sigma distance for TP
-    'sl_distance': 0.25,     # Sigma offset for SL
+    'sl_distance': 0.5,     # Sigma offset for SL
 }
 
 # Risk Management

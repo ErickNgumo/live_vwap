@@ -6,3 +6,4 @@ scikit-learn
 ta
 joblib
 python-dotenv
+pyzmq
