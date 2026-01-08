@@ -3,24 +3,20 @@ import joblib
 import logging
 import numpy as np
 
-# Path to your NEW pruned model (the .joblib file)
+# Path to your pruned Random Forest model
 MODEL_PATH = 'pruned_regime_rf.joblib'
-# Keep the scaler if you want to keep the feature distribution consistent
-SCALER_PATH = 'scaler.pkl'
 
 logging.basicConfig(level=logging.INFO)
 
-# ------------------ LOAD ONCE ------------------
+# ------------------ LOAD MODEL ------------------
 
 def load_optimized_model(path):
     logging.info(f"🔁 Loading optimized regime model: {path}")
-    # Direct loading is much faster and RAM-efficient now
     return joblib.load(path)
 
 rf_model = load_optimized_model(MODEL_PATH)
-scaler = joblib.load(SCALER_PATH)
 
-logging.info("✅ Clean, Pruned Model is now resident in memory")
+logging.info("✅ Random Forest Model loaded and ready")
 
 # ------------------ ZMQ SERVER ------------------
 
@@ -34,18 +30,22 @@ while True:
     try:
         data = socket.recv_pyobj()
 
-        # Convert to numpy array
+        # Convert to numpy array (float32 to match training)
         X = np.array(data, dtype=np.float32).reshape(1, -1)
         
-        # Scaling (Only if you used scaling for the RF during training)
-        X_scaled = scaler.transform(X)
-
-        # Prediction
-        pred_raw = rf_model.predict(X_scaled)[0]
+        # PREDICT WITHOUT SCALING (Random Forest doesn't need it!)
+        pred_raw = rf_model.predict(X)[0]
         
-        # Mapping remains the same
+        # Map to regime labels for logging
+        regime_map = {0: 'range', 1: 'trend_up', -1: 'trend_down'}
+        regime_name = regime_map.get(pred_raw, 'unknown')
+        
+        logging.info(f"📈 Predicted regime: {regime_name} ({pred_raw})")
+        
+        # Send back the numeric prediction
         socket.send_pyobj(int(pred_raw))
 
     except Exception as e:
         logging.error(f"❌ Regime server error: {e}")
+        # Send 0 (range) as safe default on error
         socket.send_pyobj(0)
